@@ -1,0 +1,1298 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "PortfolioOS API",
+    "version": "0.1.0",
+    "description": "API til projekter, besøgsregistrering og administration. GET og POST for projekter er implementeret med midlertidige data i hukommelsen. De øvrige endpoints er placeholders, som returnerer 501. Planlagte svar er markeret med \"Planlagt\". Login og adgangskontrol er endnu ikke implementeret; POST /api/projects er aktuelt tilgængeligt uden login. Den konkrete loginløsning er ikke fastlagt."
+  },
+  "servers": [
+    {
+      "url": "/",
+      "description": "Lokal server (standardport: 5054)"
+    }
+  ],
+  "security": [],
+  "tags": [
+    {
+      "name": "Projects",
+      "description": "Portfolio-projekter; data nulstilles ved genstart."
+    },
+    {
+      "name": "Visits",
+      "description": "Planlagt besøgsregistrering uden rå IP-adresser."
+    },
+    {
+      "name": "Analytics",
+      "description": "Planlagte besøgstal for administrator."
+    },
+    {
+      "name": "Auth",
+      "description": "Planlagt login, logout og aktuel bruger."
+    }
+  ],
+  "paths": {
+    "/api/projects": {
+      "get": {
+        "tags": [
+          "Projects"
+        ],
+        "operationId": "getProjects",
+        "summary": "Hent alle projekter",
+        "description": "Returnerer alle projekter.",
+        "security": [],
+        "x-implementation-status": "implemented",
+        "responses": {
+          "400": {
+            "description": "Ugyldig JSON.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "JSON-body overstiger standardgrænsen på 100 KB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Liste over projekter.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Project"
+                  }
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Requestens tegnsæt eller Content-Encoding understøttes ikke.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Projects"
+        ],
+        "operationId": "createProject",
+        "summary": "Opret projekt",
+        "description": "Opretter et projekt i hukommelsen. Planlagt adgang: administrator. Adgangskontrol er endnu ikke implementeret.",
+        "security": [],
+        "x-implementation-status": "implemented",
+        "responses": {
+          "401": {
+            "description": "Planlagt: Ikke logget ind.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Planlagt: Administratoradgang kræves.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ugyldig JSON, manglende titel eller ugyldig felttype.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "JSON-body overstiger standardgrænsen på 100 KB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Projekt oprettet i hukommelsen.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Project"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Requestens tegnsæt eller Content-Encoding understøttes ikke.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "Projektets titel og valgfri beskrivelse.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectInput"
+              }
+            }
+          }
+        },
+        "x-planned-access": "administrator"
+      }
+    },
+    "/api/projects/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "description": "Positivt heltals-ID. Valideres af GET-endpointet.",
+          "schema": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "example": 1
+        }
+      ],
+      "get": {
+        "tags": [
+          "Projects"
+        ],
+        "operationId": "getProject",
+        "summary": "Hent projekt efter ID",
+        "description": "Returnerer projektet med det angivne ID.",
+        "security": [],
+        "x-implementation-status": "implemented",
+        "responses": {
+          "400": {
+            "description": "Ugyldig JSON eller ugyldigt projekt-ID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "JSON-body overstiger standardgrænsen på 100 KB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Projektet blev fundet.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Project"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Projektet findes ikke.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Requestens tegnsæt eller Content-Encoding understøttes ikke.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Projects"
+        ],
+        "operationId": "updateProject",
+        "summary": "Ret projekt (planlagt)",
+        "description": "Opdaterer de angivne projektfelter. Planlagt adgang: administrator. Placeholder; returnerer 501.",
+        "security": [],
+        "x-implementation-status": "placeholder",
+        "responses": {
+          "401": {
+            "description": "Planlagt: Ikke logget ind.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Planlagt: Administratoradgang kræves.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ugyldig JSON.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "JSON-body overstiger standardgrænsen på 100 KB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Funktionen er ikke implementeret.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Not implemented yet"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Planlagt: Opdateret projekt.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Project"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Planlagt: Projekt findes ikke.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Requestens tegnsæt eller Content-Encoding understøttes ikke.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "Planlagt inputformat. Validering er endnu ikke implementeret.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectUpdate"
+              }
+            }
+          }
+        },
+        "x-planned-access": "administrator"
+      },
+      "delete": {
+        "tags": [
+          "Projects"
+        ],
+        "operationId": "deleteProject",
+        "summary": "Slet projekt (planlagt)",
+        "description": "Sletter et projekt. Planlagt adgang: administrator. Placeholder; returnerer 501.",
+        "security": [],
+        "x-implementation-status": "placeholder",
+        "responses": {
+          "401": {
+            "description": "Planlagt: Ikke logget ind.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Planlagt: Administratoradgang kræves.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ugyldig JSON.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "JSON-body overstiger standardgrænsen på 100 KB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Funktionen er ikke implementeret.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Not implemented yet"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "Planlagt: Projekt slettet, intet response-body."
+          },
+          "404": {
+            "description": "Planlagt: Projekt findes ikke.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Requestens tegnsæt eller Content-Encoding understøttes ikke.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-planned-access": "administrator"
+      }
+    },
+    "/api/visits": {
+      "post": {
+        "tags": [
+          "Visits"
+        ],
+        "operationId": "recordVisit",
+        "summary": "Registrér besøg (planlagt)",
+        "description": "Registrerer et besøg. Placeholder; returnerer 501.",
+        "security": [],
+        "x-implementation-status": "placeholder",
+        "responses": {
+          "400": {
+            "description": "Ugyldig JSON.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "JSON-body overstiger standardgrænsen på 100 KB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Funktionen er ikke implementeret.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Not implemented yet"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Planlagt: Besøg registreret.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VisitReceipt"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Planlagt: Det angivne projekt-ID findes ikke.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Planlagt: For mange requests.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Requestens tegnsæt eller Content-Encoding understøttes ikke.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "Planlagt inputformat. Validering er endnu ikke implementeret.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VisitInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/analytics/summary": {
+      "get": {
+        "tags": [
+          "Analytics"
+        ],
+        "operationId": "getAnalyticsSummary",
+        "summary": "Samlede besøgstal (planlagt)",
+        "description": "Returnerer samlede besøgstal. Planlagt adgang: administrator. Placeholder; returnerer 501.",
+        "security": [],
+        "x-implementation-status": "placeholder",
+        "responses": {
+          "401": {
+            "description": "Planlagt: Ikke logget ind.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Planlagt: Administratoradgang kræves.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ugyldig JSON.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "JSON-body overstiger standardgrænsen på 100 KB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Funktionen er ikke implementeret.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Not implemented yet"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Planlagt: Besøgstal for alle registrerede besøg.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalyticsSummary"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Requestens tegnsæt eller Content-Encoding understøttes ikke.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-planned-access": "administrator"
+      }
+    },
+    "/api/analytics/countries": {
+      "get": {
+        "tags": [
+          "Analytics"
+        ],
+        "operationId": "getCountryAnalytics",
+        "summary": "Besøg pr. land (planlagt)",
+        "description": "Returnerer besøgstal fordelt på lande. Planlagt adgang: administrator. Placeholder; returnerer 501.",
+        "security": [],
+        "x-implementation-status": "placeholder",
+        "responses": {
+          "401": {
+            "description": "Planlagt: Ikke logget ind.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Planlagt: Administratoradgang kræves.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ugyldig JSON.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "JSON-body overstiger standardgrænsen på 100 KB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Funktionen er ikke implementeret.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Not implemented yet"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Planlagt: Besøgstal for alle registrerede besøg.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CountryVisits"
+                  }
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Requestens tegnsæt eller Content-Encoding understøttes ikke.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-planned-access": "administrator"
+      }
+    },
+    "/api/analytics/projects": {
+      "get": {
+        "tags": [
+          "Analytics"
+        ],
+        "operationId": "getProjectAnalytics",
+        "summary": "Besøg pr. projekt (planlagt)",
+        "description": "Returnerer besøgstal fordelt på projekter. Planlagt adgang: administrator. Placeholder; returnerer 501.",
+        "security": [],
+        "x-implementation-status": "placeholder",
+        "responses": {
+          "401": {
+            "description": "Planlagt: Ikke logget ind.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Planlagt: Administratoradgang kræves.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ugyldig JSON.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "JSON-body overstiger standardgrænsen på 100 KB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Funktionen er ikke implementeret.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Not implemented yet"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Planlagt: Besøgstal for alle registrerede besøg.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProjectVisits"
+                  }
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Requestens tegnsæt eller Content-Encoding understøttes ikke.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-planned-access": "administrator"
+      }
+    },
+    "/api/auth/login": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "operationId": "login",
+        "summary": "Log ind som administrator (planlagt)",
+        "description": "Logger administratoren ind. Placeholder; returnerer 501.",
+        "security": [],
+        "x-implementation-status": "placeholder",
+        "responses": {
+          "400": {
+            "description": "Ugyldig JSON.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "JSON-body overstiger standardgrænsen på 100 KB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Funktionen er ikke implementeret.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Not implemented yet"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Planlagt: Login gennemført.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Planlagt: Forkert email eller password (samme fejlbesked).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Planlagt: For mange loginforsøg.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Requestens tegnsæt eller Content-Encoding understøttes ikke.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "Planlagt inputformat. Validering er endnu ikke implementeret.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/logout": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "operationId": "logout",
+        "summary": "Log ud (planlagt)",
+        "description": "Logger administratoren ud. Placeholder; returnerer 501.",
+        "security": [],
+        "x-implementation-status": "placeholder",
+        "responses": {
+          "401": {
+            "description": "Planlagt: Ikke logget ind.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Planlagt: Administratoradgang kræves.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ugyldig JSON.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "JSON-body overstiger standardgrænsen på 100 KB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Funktionen er ikke implementeret.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Not implemented yet"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "Planlagt: Logout gennemført. Intet response-body."
+          },
+          "415": {
+            "description": "Requestens tegnsæt eller Content-Encoding understøttes ikke.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-planned-access": "administrator"
+      }
+    },
+    "/api/auth/me": {
+      "get": {
+        "tags": [
+          "Auth"
+        ],
+        "operationId": "getCurrentUser",
+        "summary": "Hent aktuel bruger (planlagt)",
+        "description": "Returnerer den aktuelle bruger. Planlagt adgang: administrator. Placeholder; returnerer 501.",
+        "security": [],
+        "x-implementation-status": "placeholder",
+        "responses": {
+          "401": {
+            "description": "Planlagt: Ikke logget ind.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Planlagt: Administratoradgang kræves.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ugyldig JSON.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "JSON-body overstiger standardgrænsen på 100 KB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "Funktionen er ikke implementeret.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Not implemented yet"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Planlagt: Aktuel administrator uden password.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Requestens tegnsæt eller Content-Encoding understøttes ikke.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "x-planned-access": "administrator"
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "example": "Not implemented yet"
+          }
+        }
+      },
+      "Project": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "description"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1,
+            "example": 1
+          },
+          "title": {
+            "type": "string",
+            "example": "PortfolioOS"
+          },
+          "description": {
+            "type": "string",
+            "example": "My personal portfolio management system"
+          }
+        }
+      },
+      "ProjectInput": {
+        "type": "object",
+        "required": [
+          "title"
+        ],
+        "description": "Indledende og afsluttende mellemrum fjernes fra title. description er valgfri og får som standard en tom streng. Ekstra felter ignoreres.",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S",
+            "example": "LocalNotion"
+          },
+          "description": {
+            "type": "string",
+            "example": "A local-first note-taking application"
+          }
+        }
+      },
+      "ProjectUpdate": {
+        "type": "object",
+        "minProperties": 1,
+        "additionalProperties": false,
+        "description": "Planlagt: Mindst ét felt er påkrævet. Kun angivne felter ændres.",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S",
+            "example": "PortfolioOS v2"
+          },
+          "description": {
+            "type": "string",
+            "example": "Updated description"
+          }
+        }
+      },
+      "VisitInput": {
+        "type": "object",
+        "required": [
+          "path"
+        ],
+        "additionalProperties": false,
+        "description": "Planlagt: Sti uden query-parametre eller personoplysninger samt valgfrit projekt-ID. Tidspunkt fastsættes på serveren.",
+        "properties": {
+          "path": {
+            "type": "string",
+            "pattern": "^/",
+            "maxLength": 200,
+            "example": "/projects/1"
+          },
+          "projectId": {
+            "type": "integer",
+            "minimum": 1,
+            "example": 1
+          }
+        }
+      },
+      "VisitReceipt": {
+        "type": "object",
+        "required": [
+          "message"
+        ],
+        "properties": {
+          "message": {
+            "type": "string",
+            "example": "Visit recorded"
+          }
+        }
+      },
+      "AnalyticsSummary": {
+        "type": "object",
+        "required": [
+          "totalVisits",
+          "projectVisits"
+        ],
+        "properties": {
+          "totalVisits": {
+            "type": "integer",
+            "minimum": 0,
+            "example": 10
+          },
+          "projectVisits": {
+            "type": "integer",
+            "minimum": 0,
+            "example": 6
+          }
+        }
+      },
+      "CountryVisits": {
+        "type": "object",
+        "required": [
+          "country",
+          "visits"
+        ],
+        "properties": {
+          "country": {
+            "type": "string",
+            "description": "Planlagt: Landekode eller unknown. Datakilden er endnu ikke fastlagt.",
+            "example": "DK"
+          },
+          "visits": {
+            "type": "integer",
+            "minimum": 0,
+            "example": 8
+          }
+        }
+      },
+      "ProjectVisits": {
+        "type": "object",
+        "required": [
+          "projectId",
+          "visits"
+        ],
+        "properties": {
+          "projectId": {
+            "type": "integer",
+            "minimum": 1,
+            "example": 1
+          },
+          "visits": {
+            "type": "integer",
+            "minimum": 0,
+            "example": 6
+          }
+        }
+      },
+      "LoginInput": {
+        "type": "object",
+        "required": [
+          "email",
+          "password"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "example": "admin@example.com"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 1,
+            "writeOnly": true,
+            "example": "example-only-do-not-use"
+          }
+        }
+      },
+      "User": {
+        "type": "object",
+        "required": [
+          "id",
+          "email",
+          "role"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1,
+            "example": 1
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "example": "admin@example.com"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "admin"
+            ],
+            "example": "admin"
+          }
+        }
+      }
+    }
+  }
+}
