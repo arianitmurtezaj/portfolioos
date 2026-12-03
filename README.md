@@ -1,56 +1,81 @@
 # PortfolioOS
 
-PortfolioOS er et personligt portfolio med et planlagt administratorområde til projektstyring og besøgsstatistik. Backenden udvikles som eksamensprojekt med Node.js, Express og ES Modules.
+Et personligt portfolio med administrator-login og projektoprettelse. Bygget med Express, Svelte og SQLite til Mandatory II.
 
 ## Lokal opstart
 
-Forudsætninger: Node.js 24 og npm.
+Forudsætninger: Node.js 24 og npm. Kør fra projektets rod:
 
 ```sh
-cd backend
-npm ci
-npm run dev
+npm --prefix backend ci
+npm --prefix frontend ci
+npm run setup
+npm run build
+npm start
 ```
 
-Serveren kører på port **5054**.
+- [Portfolio](http://localhost:5054/)
+- [Admin-login](http://localhost:5054/login)
+- [Swagger UI](http://localhost:5054/api-docs/)
 
-API-dokumentation og afprøvning af endpoints findes i [Swagger UI](http://localhost:5054/api-docs/).
+Setup opretter `backend/.env` med en tilfældig adgangskode og sessionsnøgle samt en administrator i SQLite. Email og adgangskode findes i den lokale `.env`-fil. Filen skal ikke på GitHub.
+
+Loginoplysninger kan ændres i `.env`. Kør derefter `npm run setup` igen for at opdatere administratoren.
+
+`npm run dev` genstarter backenden ved kodeændringer. Efter ændringer i Svelte bygges frontend igen med `npm run build`. Alternativt kan `npm --prefix frontend run dev` bruges, mens backenden kører; Vite videresender API-requests til port 5054.
+
+## Funktionalitet
+
+- Administrator-login og logout med sessions.
+- Beskyttet administratorside og adgangskontrol i backenden.
+- Projektoprettelse med toast-notifikationer.
+- Simuleret e-mail ved projektoprettelse med Nodemailer.
+- Offentlig projektoversigt.
+
+Testmails gemmes som `.eml`-filer i `backend/data/mail/`. De sendes ikke til en rigtig indbakke.
 
 ## API
 
-| Metode | Endpoint | Status |
+| Metode | Endpoint | Status / adgang |
 | --- | --- | --- |
-| GET | `/api/projects` | Implementeret |
-| GET | `/api/projects/:id` | Implementeret |
-| POST | `/api/projects` | Implementeret |
-| PATCH | `/api/projects/:id` | Planlagt |
-| DELETE | `/api/projects/:id` | Planlagt |
-| POST | `/api/visits` | Planlagt |
-| GET | `/api/analytics/summary` | Planlagt |
-| GET | `/api/analytics/countries` | Planlagt |
-| GET | `/api/analytics/projects` | Planlagt |
-| POST | `/api/auth/login` | Planlagt |
-| POST | `/api/auth/logout` | Planlagt |
-| GET | `/api/auth/me` | Planlagt |
+| GET | `/api/projects` | Implementeret / offentlig |
+| GET | `/api/projects/:id` | Implementeret / offentlig |
+| POST | `/api/projects` | Implementeret / administrator |
+| POST | `/api/auth/login` | Implementeret / offentlig |
+| POST | `/api/auth/logout` | Implementeret / administrator |
+| GET | `/api/auth/me` | Implementeret / administrator |
+| PATCH | `/api/projects/:id` | Placeholder / administrator |
+| DELETE | `/api/projects/:id` | Placeholder / administrator |
+| POST | `/api/visits` | Placeholder / offentlig |
+| GET | `/api/analytics/summary` | Placeholder / administrator |
+| GET | `/api/analytics/countries` | Placeholder / administrator |
+| GET | `/api/analytics/projects` | Placeholder / administrator |
 
-Planlagte endpoints er oprettet som placeholders og returnerer `501 Not Implemented`.
+Placeholders returnerer `501 Not Implemented` efter eventuel adgangskontrol. Signup og glemt password er ikke implementeret.
 
-Projekter gemmes midlertidigt i hukommelsen og nulstilles ved genstart. Login og adgangskontrol er endnu ikke implementeret, så oprettelse af projekter er aktuelt tilgængelig uden login.
+## Sikkerhed og afgrænsning
 
-## Sikkerhedsplan
+- Administratoren gemmes i SQLite med et bcrypt-hash af passwordet.
+- Sessionen får et nyt ID ved login og slettes ved logout.
+- Sessionscookien bruger `HttpOnly`, `SameSite=Lax` og to timers levetid. `Secure` aktiveres i produktion.
+- Projektændringer og analytics kræver administratoradgang i backenden. Frontend kontrollerer også adgang til administratorsiden.
+- Login begrænses til 10 mislykkede forsøg pr. IP-adresse pr. 15 minutter. Browser-requests fra andre origins afvises ved ændringer.
+- SQL anvender parametre. Input valideres på serveren.
+- `.env`, databasen, testmails og byggede frontendfiler udelukkes fra Git.
 
-- Administratoradgang til oprettelse, redigering og sletning af projekter samt adgang til besøgsstatistik.
-- Passwords gemmes som hashes og returneres ikke i API-svar.
-- Validering af input på de implementerede endpoints.
-- Begrænsning af gentagne loginforsøg og requests til besøgsregistrering.
-- Begrænset indsamling af besøgsdata uden lagring af rå IP-adresser.
+SQLite gemmer administratoren permanent. Projekter og sessioner ligger foreløbig i hukommelsen og nulstilles ved servergenstart. Sessionslageret skal erstattes med et varigt lager før offentlig drift, hvor HTTPS også er nødvendigt.
 
-Den konkrete loginløsning og opbevaringstiden for besøgsdata er endnu ikke fastlagt.
+## Test
 
-## Planlagt udvikling
+```sh
+npm test
+```
 
-- [ ] Login og administratoradgang.
-- [ ] Database til projekter og besøgsdata.
-- [ ] Redigering og sletning af projekter.
-- [ ] Besøgsregistrering og statistik fordelt på projekter og lande.
-- [ ] Frontend til portfolio og administratorområde.
+Testene bruger en separat midlertidig database og kontrollerer blandt andet hashing, login/logout, adgangskontrol, sessionsfornyelse, rate limiting, e-mailsimulering og databasepersistens.
+
+## Senere udvikling
+
+- [ ] Permanent lagring af projekter samt redigering og sletning.
+- [ ] Besøgsregistrering og statistik.
+- [ ] Varigt sessionslager og klargøring til offentlig drift.
+- [ ] Sockets til det videre eksamensprojekt.

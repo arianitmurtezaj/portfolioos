@@ -1,0 +1,12 @@
+{
+  "name": "portfolioos",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "setup": "npm --prefix backend run setup",
+    "build": "npm --prefix frontend run build",
+    "dev": "npm --prefix backend run dev",
+    "start": "npm --prefix backend start",
+    "test": "npm --prefix backend test"
+  }
+}

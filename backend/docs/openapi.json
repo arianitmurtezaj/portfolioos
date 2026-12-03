@@ -3,7 +3,7 @@
   "info": {
     "title": "PortfolioOS API",
     "version": "0.1.0",
-    "description": "API til projekter, besøgsregistrering og administration. GET og POST for projekter er implementeret med midlertidige data i hukommelsen. De øvrige endpoints er placeholders, som returnerer 501. Planlagte svar er markeret med \"Planlagt\". Login og adgangskontrol er endnu ikke implementeret; POST /api/projects er aktuelt tilgængeligt uden login. Den konkrete loginløsning er ikke fastlagt."
+    "description": "API til PortfolioOS med offentlige projekter og administrator-login. Login, logout og brugeroplysninger er implementeret med SQLite, bcrypt og sessions. Projektoprettelse kræver administratoradgang og genererer en lokal testmail. Projekter gemmes midlertidigt i hukommelsen. Redigering, sletning, besøgsregistrering og analytics er fortsat placeholders."
   },
   "servers": [
     {
@@ -27,7 +27,7 @@
     },
     {
       "name": "Auth",
-      "description": "Planlagt login, logout og aktuel bruger."
+      "description": "Administrator-login, logout og aktuel bruger."
     }
   ],
   "paths": {
@@ -93,12 +93,16 @@
         ],
         "operationId": "createProject",
         "summary": "Opret projekt",
-        "description": "Opretter et projekt i hukommelsen. Planlagt adgang: administrator. Adgangskontrol er endnu ikke implementeret.",
-        "security": [],
+        "description": "Opretter et projekt i hukommelsen. Kræver administratoradgang. Nodemailer genererer en testmail i den lokale mailmappe; der sendes ingen ekstern e-mail.",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
         "x-implementation-status": "implemented",
         "responses": {
           "401": {
-            "description": "Planlagt: Ikke logget ind.",
+            "description": "Login kræves.",
             "content": {
               "application/json": {
                 "schema": {
@@ -108,7 +112,7 @@
             }
           },
           "403": {
-            "description": "Planlagt: Administratoradgang kræves.",
+            "description": "Administratoradgang kræves, eller requestens origin er ikke tilladt.",
             "content": {
               "application/json": {
                 "schema": {
@@ -138,7 +142,7 @@
             }
           },
           "201": {
-            "description": "Projekt oprettet i hukommelsen.",
+            "description": "Projekt oprettet. emailGenerated angiver status for testmailen.",
             "content": {
               "application/json": {
                 "schema": {
@@ -160,7 +164,7 @@
         },
         "requestBody": {
           "required": true,
-          "description": "Projektets titel og valgfri beskrivelse.",
+          "description": "Projektets titel og valgfri beskrivelse. Kræver en aktiv admin-session.",
           "content": {
             "application/json": {
               "schema": {
@@ -168,8 +172,7 @@
               }
             }
           }
-        },
-        "x-planned-access": "administrator"
+        }
       }
     },
     "/api/projects/{id}": {
@@ -254,12 +257,16 @@
         ],
         "operationId": "updateProject",
         "summary": "Ret projekt (planlagt)",
-        "description": "Opdaterer de angivne projektfelter. Planlagt adgang: administrator. Placeholder; returnerer 501.",
-        "security": [],
+        "description": "Opdaterer de angivne projektfelter. Kræver administratoradgang. Placeholder; returnerer 501.",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
         "x-implementation-status": "placeholder",
         "responses": {
           "401": {
-            "description": "Planlagt: Ikke logget ind.",
+            "description": "Login kræves.",
             "content": {
               "application/json": {
                 "schema": {
@@ -269,7 +276,7 @@
             }
           },
           "403": {
-            "description": "Planlagt: Administratoradgang kræves.",
+            "description": "Administratoradgang kræves, eller requestens origin er ikke tilladt.",
             "content": {
               "application/json": {
                 "schema": {
@@ -352,8 +359,7 @@
               }
             }
           }
-        },
-        "x-planned-access": "administrator"
+        }
       },
       "delete": {
         "tags": [
@@ -361,12 +367,16 @@
         ],
         "operationId": "deleteProject",
         "summary": "Slet projekt (planlagt)",
-        "description": "Sletter et projekt. Planlagt adgang: administrator. Placeholder; returnerer 501.",
-        "security": [],
+        "description": "Sletter et projekt. Kræver administratoradgang. Placeholder; returnerer 501.",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
         "x-implementation-status": "placeholder",
         "responses": {
           "401": {
-            "description": "Planlagt: Ikke logget ind.",
+            "description": "Login kræves.",
             "content": {
               "application/json": {
                 "schema": {
@@ -376,7 +386,7 @@
             }
           },
           "403": {
-            "description": "Planlagt: Administratoradgang kræves.",
+            "description": "Administratoradgang kræves, eller requestens origin er ikke tilladt.",
             "content": {
               "application/json": {
                 "schema": {
@@ -441,8 +451,7 @@
               }
             }
           }
-        },
-        "x-planned-access": "administrator"
+        }
       }
     },
     "/api/visits": {
@@ -550,12 +559,16 @@
         ],
         "operationId": "getAnalyticsSummary",
         "summary": "Samlede besøgstal (planlagt)",
-        "description": "Returnerer samlede besøgstal. Planlagt adgang: administrator. Placeholder; returnerer 501.",
-        "security": [],
+        "description": "Returnerer samlede besøgstal. Kræver administratoradgang. Placeholder; returnerer 501.",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
         "x-implementation-status": "placeholder",
         "responses": {
           "401": {
-            "description": "Planlagt: Ikke logget ind.",
+            "description": "Login kræves.",
             "content": {
               "application/json": {
                 "schema": {
@@ -565,7 +578,7 @@
             }
           },
           "403": {
-            "description": "Planlagt: Administratoradgang kræves.",
+            "description": "Administratoradgang kræves, eller requestens origin er ikke tilladt.",
             "content": {
               "application/json": {
                 "schema": {
@@ -627,8 +640,7 @@
               }
             }
           }
-        },
-        "x-planned-access": "administrator"
+        }
       }
     },
     "/api/analytics/countries": {
@@ -638,12 +650,16 @@
         ],
         "operationId": "getCountryAnalytics",
         "summary": "Besøg pr. land (planlagt)",
-        "description": "Returnerer besøgstal fordelt på lande. Planlagt adgang: administrator. Placeholder; returnerer 501.",
-        "security": [],
+        "description": "Returnerer besøgstal fordelt på lande. Kræver administratoradgang. Placeholder; returnerer 501.",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
         "x-implementation-status": "placeholder",
         "responses": {
           "401": {
-            "description": "Planlagt: Ikke logget ind.",
+            "description": "Login kræves.",
             "content": {
               "application/json": {
                 "schema": {
@@ -653,7 +669,7 @@
             }
           },
           "403": {
-            "description": "Planlagt: Administratoradgang kræves.",
+            "description": "Administratoradgang kræves, eller requestens origin er ikke tilladt.",
             "content": {
               "application/json": {
                 "schema": {
@@ -718,8 +734,7 @@
               }
             }
           }
-        },
-        "x-planned-access": "administrator"
+        }
       }
     },
     "/api/analytics/projects": {
@@ -729,12 +744,16 @@
         ],
         "operationId": "getProjectAnalytics",
         "summary": "Besøg pr. projekt (planlagt)",
-        "description": "Returnerer besøgstal fordelt på projekter. Planlagt adgang: administrator. Placeholder; returnerer 501.",
-        "security": [],
+        "description": "Returnerer besøgstal fordelt på projekter. Kræver administratoradgang. Placeholder; returnerer 501.",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
         "x-implementation-status": "placeholder",
         "responses": {
           "401": {
-            "description": "Planlagt: Ikke logget ind.",
+            "description": "Login kræves.",
             "content": {
               "application/json": {
                 "schema": {
@@ -744,7 +763,7 @@
             }
           },
           "403": {
-            "description": "Planlagt: Administratoradgang kræves.",
+            "description": "Administratoradgang kræves, eller requestens origin er ikke tilladt.",
             "content": {
               "application/json": {
                 "schema": {
@@ -809,8 +828,7 @@
               }
             }
           }
-        },
-        "x-planned-access": "administrator"
+        }
       }
     },
     "/api/auth/login": {
@@ -819,10 +837,10 @@
           "Auth"
         ],
         "operationId": "login",
-        "summary": "Log ind som administrator (planlagt)",
-        "description": "Logger administratoren ind. Placeholder; returnerer 501.",
+        "summary": "Log ind som administrator",
+        "description": "Kontrollerer administratorens email og password mod databasen. Opretter en ny session ved korrekt login. Der findes ingen offentlig signup.",
         "security": [],
-        "x-implementation-status": "placeholder",
+        "x-implementation-status": "implemented",
         "responses": {
           "400": {
             "description": "Ugyldig JSON.",
@@ -844,31 +862,26 @@
               }
             }
           },
-          "501": {
-            "description": "Funktionen er ikke implementeret.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": "Not implemented yet"
-                }
-              }
-            }
-          },
           "200": {
-            "description": "Planlagt: Login gennemført.",
+            "description": "Login gennemført. Returnerer brugeren og sætter en sessionscookie.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/User"
                 }
               }
+            },
+            "headers": {
+              "Set-Cookie": {
+                "description": "portfolioos.sid med HttpOnly, SameSite=Lax og to timers levetid. Secure er aktiveret i produktion.",
+                "schema": {
+                  "type": "string"
+                }
+              }
             }
           },
           "401": {
-            "description": "Planlagt: Forkert email eller password (samme fejlbesked).",
+            "description": "Forkert email eller password.",
             "content": {
               "application/json": {
                 "schema": {
@@ -878,7 +891,7 @@
             }
           },
           "429": {
-            "description": "Planlagt: For mange loginforsøg.",
+            "description": "For mange mislykkede loginforsøg. Grænsen er 10 pr. 15 minutter pr. IP-adresse.",
             "content": {
               "application/json": {
                 "schema": {
@@ -896,11 +909,21 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "Requestens origin er ikke tilladt.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         },
         "requestBody": {
           "required": true,
-          "description": "Planlagt inputformat. Validering er endnu ikke implementeret.",
+          "description": "Administratorens email og password.",
           "content": {
             "application/json": {
               "schema": {
@@ -917,13 +940,17 @@
           "Auth"
         ],
         "operationId": "logout",
-        "summary": "Log ud (planlagt)",
-        "description": "Logger administratoren ud. Placeholder; returnerer 501.",
-        "security": [],
-        "x-implementation-status": "placeholder",
+        "summary": "Log ud",
+        "description": "Afslutter sessionen på serveren og sletter sessionscookien. Kræver administratoradgang.",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "x-implementation-status": "implemented",
         "responses": {
           "401": {
-            "description": "Planlagt: Ikke logget ind.",
+            "description": "Login kræves.",
             "content": {
               "application/json": {
                 "schema": {
@@ -933,7 +960,7 @@
             }
           },
           "403": {
-            "description": "Planlagt: Administratoradgang kræves.",
+            "description": "Administratoradgang kræves, eller requestens origin er ikke tilladt.",
             "content": {
               "application/json": {
                 "schema": {
@@ -962,21 +989,8 @@
               }
             }
           },
-          "501": {
-            "description": "Funktionen er ikke implementeret.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": "Not implemented yet"
-                }
-              }
-            }
-          },
           "204": {
-            "description": "Planlagt: Logout gennemført. Intet response-body."
+            "description": "Logout gennemført. Intet response-body."
           },
           "415": {
             "description": "Requestens tegnsæt eller Content-Encoding understøttes ikke.",
@@ -988,8 +1002,7 @@
               }
             }
           }
-        },
-        "x-planned-access": "administrator"
+        }
       }
     },
     "/api/auth/me": {
@@ -998,13 +1011,17 @@
           "Auth"
         ],
         "operationId": "getCurrentUser",
-        "summary": "Hent aktuel bruger (planlagt)",
-        "description": "Returnerer den aktuelle bruger. Planlagt adgang: administrator. Placeholder; returnerer 501.",
-        "security": [],
-        "x-implementation-status": "placeholder",
+        "summary": "Hent aktuel bruger",
+        "description": "Returnerer den aktuelle administrator uden password eller password-hash.",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "x-implementation-status": "implemented",
         "responses": {
           "401": {
-            "description": "Planlagt: Ikke logget ind.",
+            "description": "Login kræves.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1014,7 +1031,7 @@
             }
           },
           "403": {
-            "description": "Planlagt: Administratoradgang kræves.",
+            "description": "Administratoradgang kræves, eller requestens origin er ikke tilladt.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1043,21 +1060,8 @@
               }
             }
           },
-          "501": {
-            "description": "Funktionen er ikke implementeret.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                },
-                "example": {
-                  "error": "Not implemented yet"
-                }
-              }
-            }
-          },
           "200": {
-            "description": "Planlagt: Aktuel administrator uden password.",
+            "description": "Den aktuelle administrator.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1076,8 +1080,7 @@
               }
             }
           }
-        },
-        "x-planned-access": "administrator"
+        }
       }
     }
   },
@@ -1115,6 +1118,11 @@
           "description": {
             "type": "string",
             "example": "My personal portfolio management system"
+          },
+          "emailGenerated": {
+            "type": "boolean",
+            "description": "Kun i POST-svaret: angiver, om den simulerede e-mail blev genereret. Projektet er oprettet, selv hvis værdien er false.",
+            "example": true
           }
         }
       },
@@ -1292,6 +1300,14 @@
             "example": "admin"
           }
         }
+      }
+    },
+    "securitySchemes": {
+      "cookieAuth": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "portfolioos.sid",
+        "description": "Sessionscookie sættes af POST /api/auth/login. Samme browser sender den med efterfølgende requests. Logout sletter sessionen og cookien."
       }
     }
   }

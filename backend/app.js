@@ -1,23 +1,70 @@
+import "dotenv/config";
 import express from "express";
+import session from "express-session";
 import swaggerUi from "swagger-ui-express";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import projectsRouter from "./routes/projects.js";
 import visitsRouter from "./routes/visits.js";
 import analyticsRouter from "./routes/analytics.js";
 import authRouter from "./routes/auth.js";
+import requireAdmin from "./middleware/requireAdmin.js";
 
 const app = express();
 const PORT = Number(process.env.PORT ?? 5054);
+const sessionSecret = process.env.SESSION_SECRET;
+
+if (!sessionSecret || sessionSecret.length < 32) {
+  throw new Error("Run npm run setup before starting the server");
+}
+
+const frontendPath = fileURLToPath(new URL("../frontend/dist/", import.meta.url));
 const openapi = JSON.parse(
   readFileSync(new URL("./docs/openapi.json", import.meta.url), "utf8"),
 );
 
 app.use(express.json());
 
+app.use(
+  session({
+    name: "portfolioos.sid",
+    secret: sessionSecret,
+    resave: false,
+    saveUninitialized: false,
+    cookie: {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      maxAge: 2 * 60 * 60 * 1000,
+    },
+  }),
+);
+
+app.use("/api/auth", (req, res, next) => {
+  res.set("Cache-Control", "no-store");
+  next();
+});
+
+// Afvis ændringer, som en browser sender fra en anden origin.
+app.use((req, res, next) => {
+  const origin = req.get("origin");
+  const expectedOrigin = `${req.protocol}://${req.get("host")}`;
+
+  if (
+    ["POST", "PUT", "PATCH", "DELETE"].includes(req.method) &&
+    origin &&
+    origin !== expectedOrigin
+  ) {
+    return res.status(403).json({ error: "Origin not allowed" });
+  }
+
+  next();
+});
+
 // Endpoints
 app.use("/api/projects", projectsRouter);
 app.use("/api/visits", visitsRouter);
-app.use("/api/analytics", analyticsRouter);
+app.use("/api/analytics", requireAdmin, analyticsRouter);
 app.use("/api/auth", authRouter);
 
 app.get("/openapi.json", (req, res) => {
@@ -25,6 +72,15 @@ app.get("/openapi.json", (req, res) => {
 });
 
 app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(openapi));
+
+if (existsSync(frontendPath)) {
+  app.use(express.static(frontendPath));
+
+  // SPA-routes til Svelte.
+  app.get(["/", "/login", "/admin"], (req, res) => {
+    res.sendFile("index.html", { root: frontendPath });
+  });
+}
 
 app.use((req, res) => {
   res.status(404).json({ error: "Route not found" });

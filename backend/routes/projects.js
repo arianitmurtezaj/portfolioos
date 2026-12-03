@@ -1,4 +1,6 @@
 import { Router } from "express";
+import requireAdmin from "../middleware/requireAdmin.js";
+import { sendProjectEmail } from "../mail.js";
 
 const router = Router();
 
@@ -30,7 +32,7 @@ router.get("/:id", (req, res) => {
   res.json(project);
 });
 
-router.post("/", (req, res) => {
+router.post("/", requireAdmin, async (req, res) => {
   const { title, description } = req.body ?? {};
 
   if (typeof title !== "string" || !title.trim()) {
@@ -49,15 +51,24 @@ router.post("/", (req, res) => {
 
   projects.push(newProject);
 
-  res.status(201).json(newProject);
+  let emailGenerated = true;
+
+  try {
+    await sendProjectEmail(newProject, req.session.user.email);
+  } catch (error) {
+    emailGenerated = false;
+    console.error("Could not generate the project email:", error.message);
+  }
+
+  res.status(201).json({ ...newProject, emailGenerated });
 });
 
-// Planlagt: kræver administratoradgang, når auth er implementeret.
-router.patch("/:id", (req, res) => {
+// Projektændringer er beskyttet; PATCH og DELETE er endnu placeholders.
+router.patch("/:id", requireAdmin, (req, res) => {
   res.status(501).json({ error: "Not implemented yet" });
 });
 
-router.delete("/:id", (req, res) => {
+router.delete("/:id", requireAdmin, (req, res) => {
   res.status(501).json({ error: "Not implemented yet" });
 });
 
